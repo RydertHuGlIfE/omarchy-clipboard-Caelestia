@@ -2,6 +2,8 @@
 
 A standalone port of Omarchy's split-pane Quickshell clipboard manager for **Arch Linux + Hyprland + Caelestia**, complete with live theme synchronization and automatic Hyprland configuration wiring.
 
+This is taken straight raw from omarchy without any changes, so that is why the folder structure should include omarchy in it..... :D
+
 ## Features
 
 - **Split-Pane Overlay UI:** Live search filtering on the left with full text and image previews on the right.
