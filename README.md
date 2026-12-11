@@ -26,3 +26,10 @@ This is taken straight raw from omarchy without any changes, so that is why the 
    git clone https://github.com/RydertHuGlIfE/omarchy-clipboard-Caelestia.git
    cd omarchy-clipboard-Caelestia
    ./install.sh
+
+
+To test You can use 
+```bash
+   quickshell ipc -p ~/.local/share/omarchy-clipboard/shell/clipboard-standalone.qml call clipboard      toggle
+```
+to check if the clipboard is working on not
