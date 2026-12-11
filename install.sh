@@ -280,14 +280,14 @@ ShellRoot {
 }
 EOF
 
-echo "[6/6] Wiring Caelestia/Hyprland autostart & SUPER+V keybind..."
+echo "[6/6] Wiring Caelestia/Hyprland autostart & optional SUPER+V keybind..."
 EXEC_CMD="env OMARCHY_PATH=$TARGET_DIR quickshell -p $TARGET_DIR/shell/clipboard-standalone.qml"
 TOGGLE_CMD="quickshell ipc -p $TARGET_DIR/shell/clipboard-standalone.qml call clipboard toggle"
 
 if [[ -f "$HYPR_DIR/hyprland/execs.lua" ]]; then
   if ! grep -Fq "clipboard-standalone.qml" "$HYPR_DIR/hyprland/execs.lua"; then
-    sed -i -E 's|^([[:space:]]*)(["''"]wl-paste .*cliphist store["''"],?)|\1-- \2|' "$HYPR_DIR/hyprland/execs.lua"
-    sed -i -E '0,/^\}/s|^\}|  "'"$EXEC_CMD"',\n\}|' "$HYPR_DIR/hyprland/execs.lua"
+    sed -i -E 's|^([[:space:]]*)(["'\'']wl-paste .*cliphist store["'\''],?)|\1-- \2|' "$HYPR_DIR/hyprland/execs.lua"
+    sed -i -E '0,/^\}/s|^\}|  "'"$EXEC_CMD"'",\n\}|' "$HYPR_DIR/hyprland/execs.lua"
     echo "  -> Updated $HYPR_DIR/hyprland/execs.lua"
   fi
 elif [[ -f "$HYPR_DIR/hyprland/execs.conf" ]]; then
@@ -298,18 +298,43 @@ elif [[ -f "$HYPR_DIR/hyprland/execs.conf" ]]; then
   fi
 fi
 
+TARGET_KEYBIND_FILE=""
 if [[ -f "$HYPR_DIR/hyprland/keybinds.lua" ]]; then
-  if ! grep -Fq "clipboard-standalone.qml" "$HYPR_DIR/hyprland/keybinds.lua"; then
-    sed -i -E 's|^([[:space:]]*)(.*["''"]V["''"].*cliphist.*)|\1-- \2|' "$HYPR_DIR/hyprland/keybinds.lua"
-    sed -i -E '0,/^\}/s|^\}|  { "SUPER", "V", "exec", "'"$TOGGLE_CMD"'" },\n\}|' "$HYPR_DIR/hyprland/keybinds.lua"
-    echo "  -> Updated $HYPR_DIR/hyprland/keybinds.lua"
-  fi
+  TARGET_KEYBIND_FILE="$HYPR_DIR/hyprland/keybinds.lua"
 elif [[ -f "$HYPR_DIR/hyprland/keybinds.conf" ]]; then
-  if ! grep -Fq "clipboard-standalone.qml" "$HYPR_DIR/hyprland/keybinds.conf"; then
-    sed -i -E 's|^([[:space:]]*)(bind.*[[:space:]]V,[[:space:]]*exec,.*cliphist.*)|\1# \2|' "$HYPR_DIR/hyprland/keybinds.conf"
-    printf '\nbind = SUPER, V, exec, %s\n' "$TOGGLE_CMD" >> "$HYPR_DIR/hyprland/keybinds.conf"
-    echo "  -> Updated $HYPR_DIR/hyprland/keybinds.conf"
+  TARGET_KEYBIND_FILE="$HYPR_DIR/hyprland/keybinds.conf"
+elif [[ -f "$HYPR_DIR/hyprland.conf" ]]; then
+  TARGET_KEYBIND_FILE="$HYPR_DIR/hyprland.conf"
+fi
+
+if [[ -n "$TARGET_KEYBIND_FILE" ]]; then
+  echo "Detected keybinds file: $TARGET_KEYBIND_FILE"
+  echo "Note: In Caelestia setups, keybinds are stored in ~/.config/hypr/hyprland/keybinds.lua."
+  echo "If your keybinds are in this path, this option will bind SUPER + V to toggle the clipboard."
+  read -r -p "Do you want to bind SUPER + V to the clipboard in $TARGET_KEYBIND_FILE? [y/N]: " BIND_REPLY
+  if [[ "$BIND_REPLY" =~ ^[Yy]$ ]]; then
+    if [[ "$TARGET_KEYBIND_FILE" == *.lua ]]; then
+      if ! grep -Fq "clipboard-standalone.qml" "$TARGET_KEYBIND_FILE"; then
+        sed -i -E 's|^([[:space:]]*)(.*["'\'']V["'\''].*cliphist.*)|\1-- \2|' "$TARGET_KEYBIND_FILE"
+        printf '\ncreate_bind("SUPER + V", hl.dsp.exec_cmd("%s"))\n' "$TOGGLE_CMD" >> "$TARGET_KEYBIND_FILE"
+        echo "  -> Added create_bind(\"SUPER + V\", ...) to $TARGET_KEYBIND_FILE"
+      else
+        echo "  -> Clipboard keybind is already present in $TARGET_KEYBIND_FILE, skipping."
+      fi
+    else
+      if ! grep -Fq "clipboard-standalone.qml" "$TARGET_KEYBIND_FILE"; then
+        sed -i -E 's|^([[:space:]]*)(bind.*[[:space:]]V,[[:space:]]*exec,.*cliphist.*)|\1# \2|' "$TARGET_KEYBIND_FILE"
+        printf '\nbind = SUPER, V, exec, %s\n' "$TOGGLE_CMD" >> "$TARGET_KEYBIND_FILE"
+        echo "  -> Added bind = SUPER, V, exec, ... to $TARGET_KEYBIND_FILE"
+      else
+        echo "  -> Clipboard keybind is already present in $TARGET_KEYBIND_FILE, skipping."
+      fi
+    fi
+  else
+    echo "  -> Skipped keybind setup. Trigger manually with: $TOGGLE_CMD"
   fi
+else
+  echo "  -> No Hyprland keybinds file found. Trigger manually with: $TOGGLE_CMD"
 fi
 
 pkill -f "clipboard-standalone.qml" 2>/dev/null || true
