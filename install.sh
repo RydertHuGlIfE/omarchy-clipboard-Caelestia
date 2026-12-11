@@ -21,6 +21,22 @@ mkdir -p "$TARGET_DIR/bin" "$BIN_DIR" "$SYSTEMD_USER_DIR" "$HOME/.local/state/om
 cp -r "$SCRIPT_DIR/shell" "$TARGET_DIR/"
 chmod +x "$TARGET_DIR/shell/plugins/clipboard/"*.sh
 
+python3 -c 'from pathlib import Path
+p = Path.home() / ".local/share/omarchy-clipboard/shell/Commons/Color.qml"
+txt = p.read_text()
+old = "  property FileView colorsFile: FileView {
+    id: colorsFile
+    path: root.currentThemePath + "/colors.toml"
+    watchChanges: false"
+new = "  property FileView colorsFile: FileView {
+    id: colorsFile
+    path: root.currentThemePath + "/colors.toml"
+    watchChanges: true
+    onFileChanged: this.reload()"
+if old in txt:
+p.write_text(txt.replace(old, new, 1))
+'
+
 echo "[3/6] Writing clipboard helper scripts..."
 cat << 'EOF' > "$TARGET_DIR/bin/omarchy-clipboard-paste-text"
 #!/usr/bin/env bash
@@ -171,9 +187,7 @@ border = "{accent}"
 selected-border = "{accent}"
 """
 
-tmp = out_path.with_suffix(".toml.tmp")
-tmp.write_text(toml, encoding="utf-8")
-os.replace(tmp, out_path)
+out_path.write_text(toml, encoding="utf-8")
 EOF
 chmod +x "$BIN_DIR/caelestia-to-folio.py"
 "$BIN_DIR/caelestia-to-folio.py"
