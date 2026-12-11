@@ -21,7 +21,8 @@ This is taken straight raw from omarchy without any changes, so that is why the 
 
 ## Installation
 
-1. **Clone or extract this repository:**
+1. **Install Instructions ARCH:**
    ```bash
    git clone https://github.com/RydertHuGlIfE/omarchy-clipboard-Caelestia.git
-   cd <your-repo-name>
+   cd omarchy-clipboard-Caelestia
+   ./install.sh```
