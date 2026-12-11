@@ -165,6 +165,10 @@ color12 = "{norm(c.get('term12'), accent)}"
 color13 = "{norm(c.get('term13'), '#d2bcfd')}"
 color14 = "{norm(c.get('term14'), '#8ad3d6')}"
 color15 = "{norm(c.get('term15'), fg)}"
+
+[menu]
+border = "{accent}"
+selected-border = "{accent}"
 """
 
 tmp = out_path.with_suffix(".toml.tmp")
