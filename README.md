@@ -21,5 +21,5 @@ A standalone port of Omarchy's split-pane Quickshell clipboard manager for **Arc
 
 1. **Clone or extract this repository:**
    ```bash
-   git clone [https://github.com/](https://github.com/)<your-username>/<your-repo-name>.git
+   git clone https://github.com/RydertHuGlIfE/omarchy-clipboard-Caelestia.git
    cd <your-repo-name>
