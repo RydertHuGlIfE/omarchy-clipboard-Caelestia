@@ -21,21 +21,65 @@ mkdir -p "$TARGET_DIR/bin" "$BIN_DIR" "$SYSTEMD_USER_DIR" "$HOME/.local/state/om
 cp -r "$SCRIPT_DIR/shell" "$TARGET_DIR/"
 chmod +x "$TARGET_DIR/shell/plugins/clipboard/"*.sh
 
-python3 -c 'from pathlib import Path
-p = Path.home() / ".local/share/omarchy-clipboard/shell/Commons/Color.qml"
-txt = p.read_text()
-old = "  property FileView colorsFile: FileView {
+python3 - << 'PY'
+from pathlib import Path
+
+base = Path.home() / ".local/share/omarchy-clipboard/shell"
+
+# 1. Enable live FileView reloads in Color.qml
+color_qml = base / "Commons/Color.qml"
+ctxt = color_qml.read_text(encoding="utf-8")
+old_watch = """  property FileView colorsFile: FileView {
     id: colorsFile
     path: root.currentThemePath + "/colors.toml"
-    watchChanges: false"
-new = "  property FileView colorsFile: FileView {
+    watchChanges: false"""
+new_watch = """  property FileView colorsFile: FileView {
     id: colorsFile
     path: root.currentThemePath + "/colors.toml"
     watchChanges: true
-    onFileChanged: this.reload()"
-if old in txt:
-p.write_text(txt.replace(old, new, 1))
-'
+    onFileChanged: this.reload()"""
+if old_watch in ctxt:
+    color_qml.write_text(ctxt.replace(old_watch, new_watch, 1), encoding="utf-8")
+
+# 2. Remove rounded corners and fix common.copy / common.open labels in Clipboard.qml
+clip_qml = base / "plugins/clipboard/Clipboard.qml"
+qtxt = clip_qml.read_text(encoding="utf-8")
+qtxt = qtxt.replace("radius: root.cornerRadius", "radius: 0")
+qtxt = qtxt.replace('Commons.I18n.t("common.copy")', '"Copy"')
+qtxt = qtxt.replace('Commons.I18n.t("common.open")', '"Open"')
+clip_qml.write_text(qtxt, encoding="utf-8")
+
+# 3. English i18n defaults & global 0px cornerRadius lock
+i18n = base / "Commons/I18n.qml"
+itxt = i18n.read_text(encoding="utf-8")
+old_fn = "  function t(key, fallback) {"
+new_fn = '''  function t(key, fallback) {
+    var defaults = {
+      "common.copy": "Copy",
+      "common.open": "Open",
+      "common.cancel": "Cancel",
+      "common.delete": "Delete",
+      "common.search": "Search",
+      "common.noMatchesFor": "No matches for %1",
+      "clipboard.search": "Search clipboard...",
+      "clipboard.deleteHistory": "Clear clipboard history?",
+      "clipboard.clearHistory": "Clear history",
+      "clipboard.empty": "Clipboard is empty"
+    };
+    if (defaults[key] !== undefined) return defaults[key];'''
+if old_fn in itxt and "var defaults =" not in itxt:
+    i18n.write_text(itxt.replace(old_fn, new_fn, 1), encoding="utf-8")
+
+style = base / "Commons/Style.qml"
+stxt = style.read_text(encoding="utf-8")
+stxt = stxt.replace("if (isFinite(n) && n >= 0) cornerRadius = n", "cornerRadius = 0")
+style.write_text(stxt, encoding="utf-8")
+PY
+
+cat << 'EOF' > "$HOME/.local/state/omarchy/current/theme/shell.toml"
+[font]
+base-size = 13
+EOF
 
 echo "[3/6] Writing clipboard helper scripts..."
 cat << 'EOF' > "$TARGET_DIR/bin/omarchy-clipboard-paste-text"
@@ -129,7 +173,6 @@ echo "[4/6] Setting up Caelestia live theme sync (colors.toml + systemd path)...
 cat << 'EOF' > "$BIN_DIR/caelestia-to-folio.py"
 #!/usr/bin/env python3
 import json
-import os
 from pathlib import Path
 
 home = Path.home()
