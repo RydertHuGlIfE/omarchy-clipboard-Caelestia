@@ -25,4 +25,4 @@ This is taken straight raw from omarchy without any changes, so that is why the 
    ```bash
    git clone https://github.com/RydertHuGlIfE/omarchy-clipboard-Caelestia.git
    cd omarchy-clipboard-Caelestia
-   ./install.sh```
+   ./install.sh
